@@ -87,6 +87,12 @@ test('forwards are kept per service and offered only while forwarding is on', (t
 
 test('a file edited by hand keeps what is valid in it and drops the rest', (t) => {
   const directory = base(t);
+  const previous = process.env.CCDT_ALLOW_FORWARDS;
+  process.env.CCDT_ALLOW_FORWARDS = '1';
+  t.after(() => {
+    if (previous === undefined) delete process.env.CCDT_ALLOW_FORWARDS;
+    else process.env.CCDT_ALLOW_FORWARDS = previous;
+  });
   writeFileSync(
     forwardsFile(directory),
     JSON.stringify({
