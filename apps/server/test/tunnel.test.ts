@@ -216,7 +216,7 @@ test('a session reaches its device by ssh, scp and sftp of its own, and every ot
   );
   assert.equal(
     written,
-    `Include ${JSON.stringify(door)}\nInclude ${JSON.stringify(join(directory, 'devices', 'hosts'))}\nHost * !device !device-*\n  Include ~/.ssh/config /etc/ssh/ssh_config\n`,
+    `Include ${JSON.stringify(door)}\nInclude ${JSON.stringify(join(directory, 'devices', 'hosts'))}\nHost * !device !device-*\n  IdentitiesOnly yes\n  IdentityFile /dev/null\n  ProxyCommand /bin/false\n`,
   );
   assert.equal(offline !== undefined, process.platform !== 'win32');
   for (const name of ['ssh', 'scp', 'sftp'])

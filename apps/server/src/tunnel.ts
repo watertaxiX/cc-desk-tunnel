@@ -82,9 +82,11 @@ export function sessionSsh(
     writeFileSync(next, text, { mode });
     renameSync(next, path);
   };
+  // Non-device hosts must not inherit the service account's ~/.ssh/config or system ssh_config: those
+  // would let Claude (or a prompt-injected command) reuse operator keys and jump hosts on this box.
   write(
     configPath,
-    `${ssh ? `Include ${JSON.stringify(ssh.configPath)}\n` : ''}Include ${JSON.stringify(join(dataDir, 'devices', 'hosts'))}\nHost * !device !device-*\n  Include ~/.ssh/config /etc/ssh/ssh_config\n${process.platform === 'win32' ? '' : OFFLINE}`,
+    `${ssh ? `Include ${JSON.stringify(ssh.configPath)}\n` : ''}Include ${JSON.stringify(join(dataDir, 'devices', 'hosts'))}\nHost * !device !device-*\n  IdentitiesOnly yes\n  IdentityFile /dev/null\n  ProxyCommand /bin/false\n${process.platform === 'win32' ? '' : OFFLINE}`,
     0o600,
   );
   write(
