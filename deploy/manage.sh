@@ -257,8 +257,9 @@ summary() {
   say "客户端填写" "For the client"
   say "  服务地址   $CONNECTION_URL" "  Service address                  $CONNECTION_URL"
   say "  证书指纹   $fingerprint" "  Service certificate fingerprint  $fingerprint"
-  say "  服务凭据   $(sed -n "s/^PROXY_TOKEN='\(.*\)'$/\1/p" "$DATA_DIR/config/service.env")" \
-    "  Service token                    $(sed -n "s/^PROXY_TOKEN='\(.*\)'$/\1/p" "$DATA_DIR/config/service.env")"
+  # Never print the live token into scrollback, CI logs, or screenshots (hardening H6 / C1).
+  say "  服务凭据   已写入 $DATA_DIR/config/service.env（权限 600；用 sudo $(self) connection 查看路径，勿外传）" \
+    "  Service token                    written to $DATA_DIR/config/service.env (mode 600; use sudo $(self) connection for the path — do not share)"
   say "服务器" "Server"
   say "  入口模式   $MODE" "  Entry mode                       $MODE"
   say "  需放行端口 $port" "  Port to open                     $port"
@@ -274,7 +275,8 @@ summary() {
   say "  使用第三方 API 时编辑 $DATA_DIR/config/provider.json 后执行 sudo $(self) restart。" \
     "  For a third-party API, edit $DATA_DIR/config/provider.json, then run sudo $(self) restart."
   say "  日常管理：sudo $(self) status | logs | upgrade | help" "  Everyday commands: sudo $(self) status | logs | upgrade | help"
-  say "以上凭据等同于服务器登录权限，请勿外传。" "The token above is as good as a login to this server; keep it to yourself."
+  say "服务凭据等同于服务器与已连接电脑的控制权，请勿外传或截图。" \
+    "The service token is as good as control of this server and every connected computer; do not share or screenshot it."
   say "=======================================================" \
     "==========================================================="
 }
@@ -450,6 +452,7 @@ case "$command" in
       write_var CLAUDE_CONTEXT_RETENTION_DAYS 3650
       write_var CLAUDE_SETTINGS_PATH /data/config/provider.json
     } > "$DATA_DIR/config/service.env"
+    chmod 600 "$DATA_DIR/config/service.env"
     printf '{}\n' > "$DATA_DIR/config/provider.json"
     PROJECT_NAME="cc-desk-tunnel-$(openssl rand -hex 4)"
     {
@@ -570,7 +573,14 @@ case "$command" in
     else
       say "证书指纹：留空，按 CA 与域名校验。" "Certificate fingerprint: leave empty for standard CA/domain verification."
     fi
-    grep '^PROXY_TOKEN=' "$DATA_DIR/config/service.env"
+    # Show that the token exists without printing its value (hardening H6).
+    if grep -q '^PROXY_TOKEN=' "$DATA_DIR/config/service.env"; then
+      say "服务凭据：已保存在 $DATA_DIR/config/service.env（不在此打印）。" \
+        "Service token: stored in $DATA_DIR/config/service.env (not printed here)."
+      ls -l "$DATA_DIR/config/service.env"
+    else
+      fail "service.env 里没有 PROXY_TOKEN。" "No PROXY_TOKEN in service.env."
+    fi
     ;;
   backup)
     # A directory, or nothing for the current one, gets a file named for this machine and the moment.
