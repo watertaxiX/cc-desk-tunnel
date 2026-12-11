@@ -1111,6 +1111,7 @@ export type Resources = {
       invalid: '转发无效：服务器端口须在 1024–65535，地址须为“主机:端口”。';
       portUsed: '服务器端口 {{port}} 已有转发。';
       tooMany: '每个服务端最多 {{count}} 条转发。';
+      disabled: '端口转发已禁用。仅在接受服务主机回环暴露时设置 CCDT_ALLOW_FORWARDS=1。';
     };
     bg: {
       quitQuestion_other: '有 {{count}} 个后台服务在运行，退出会结束它们。';
@@ -5897,6 +5898,7 @@ export type Messages = {
   'desktop:forward.invalid': Record<string, never>;
   'desktop:forward.portUsed': { port: Value };
   'desktop:forward.tooMany': { count: Value };
+  'desktop:forward.disabled': Record<string, never>;
   'desktop:bg.quitQuestion': { count: number };
   'desktop:bg.quitConfirm': Record<string, never>;
   'desktop:bg.leaveConfirm': Record<string, never>;

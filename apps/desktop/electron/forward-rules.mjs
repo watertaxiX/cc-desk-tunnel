@@ -67,7 +67,13 @@ export function forwardsOf(base, url) {
   return readForwards(base).services[keyOf(url)] ?? [];
 }
 // What a connection to the service at `url` offers: its forwards while forwarding is on, none otherwise.
+// Port forwards expose Patron-side services on the service host's loopback. Keep them off unless the
+// operator explicitly opts in with CCDT_ALLOW_FORWARDS=1 (pilot hardening).
+export function forwardsAllowed() {
+  return process.env.CCDT_ALLOW_FORWARDS === '1';
+}
 export function offeredFor(base, url) {
+  if (!forwardsAllowed()) return [];
   const { enabled, services } = readForwards(base);
   return enabled ? (services[keyOf(url)] ?? []) : [];
 }
@@ -78,6 +84,7 @@ function write(base, value) {
   renameSync(next, forwardsFile(base));
 }
 export function setForwarding(base, enabled) {
+  if (enabled && !forwardsAllowed()) throw failure('desktop:forward.disabled');
   const value = readForwards(base);
   write(base, { ...value, enabled: !!enabled });
 }

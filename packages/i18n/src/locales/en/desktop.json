@@ -85,7 +85,8 @@
   "forward": {
     "invalid": "Invalid forward: the server port must be 1024–65535 and the address host:port.",
     "portUsed": "Server port {{port}} already has a forward.",
-    "tooMany": "At most {{count}} forwards per service."
+    "tooMany": "At most {{count}} forwards per service.",
+    "disabled": "Port forwards are disabled. Set CCDT_ALLOW_FORWARDS=1 only if you accept loopback exposure on the service host."
   },
   "bg": {
     "quitQuestion_one": "{{count}} background service is running. Leaving will stop it.",

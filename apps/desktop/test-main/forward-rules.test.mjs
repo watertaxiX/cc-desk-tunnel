@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
+  forwardsAllowed,
   forwardsFile,
   forwardsOf,
   newForwardId,
@@ -22,6 +23,24 @@ function base(t) {
   return directory;
 }
 
+test('port forwards stay disabled unless CCDT_ALLOW_FORWARDS=1', (t) => {
+  const directory = base(t);
+  const previous = process.env.CCDT_ALLOW_FORWARDS;
+  t.after(() => {
+    if (previous === undefined) delete process.env.CCDT_ALLOW_FORWARDS;
+    else process.env.CCDT_ALLOW_FORWARDS = previous;
+  });
+  delete process.env.CCDT_ALLOW_FORWARDS;
+  assert.equal(forwardsAllowed(), false);
+  assert.throws(
+    () => setForwarding(directory, true),
+    (error) => error.phrase?.key === 'desktop:forward.disabled',
+  );
+  process.env.CCDT_ALLOW_FORWARDS = '1';
+  setForwarding(directory, true);
+  assert.equal(readForwards(directory).enabled, true);
+});
+
 test('targets are a host or an IP address with a port', () => {
   assert.deepEqual(parseTarget('127.0.0.1:3000'), { host: '127.0.0.1', port: 3000 });
   assert.deepEqual(parseTarget(' nas.lan:5432 '), { host: 'nas.lan', port: 5432 });
@@ -32,6 +51,12 @@ test('targets are a host or an IP address with a port', () => {
 
 test('forwards are kept per service and offered only while forwarding is on', (t) => {
   const directory = base(t);
+  const previous = process.env.CCDT_ALLOW_FORWARDS;
+  process.env.CCDT_ALLOW_FORWARDS = '1';
+  t.after(() => {
+    if (previous === undefined) delete process.env.CCDT_ALLOW_FORWARDS;
+    else process.env.CCDT_ALLOW_FORWARDS = previous;
+  });
   assert.deepEqual(readForwards(directory), { enabled: false, services: {} });
   const web = { id: 'web', name: '开发', port: 18080, target: '127.0.0.1:3000' };
   saveForward(directory, url, web);
