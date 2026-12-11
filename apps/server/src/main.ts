@@ -51,6 +51,24 @@ if (native && options.claude && process.platform === 'linux') {
   await compileRemovalHook(join(options.dataDir, COMPILE_CACHE));
   const python = located('python3');
   const landlock = await landlockVersion(python);
+  // Hardening C3: refuse to start native mode without Landlock ABI >= 3 unless the operator
+  // explicitly sets PROXY_ALLOW_NO_LANDLOCK=1 (lab kernels only).
+  const requireLandlock = process.env.PROXY_ALLOW_NO_LANDLOCK !== '1';
+  if (landlock < 3) {
+    const detail =
+      landlock === 0
+        ? 'Landlock is unavailable on this kernel.'
+        : `Landlock ABI ${landlock} is below 3 (need Linux 6.2+).`;
+    if (requireLandlock) {
+      console.error(
+        `${detail} Claude Code could read the service token and credentials. Set PROXY_ALLOW_NO_LANDLOCK=1 only for a trusted lab.`,
+      );
+      process.exit(1);
+    }
+    console.warn(
+      `${detail} Continuing because PROXY_ALLOW_NO_LANDLOCK=1: Claude Code and the plugins can read the service's credentials.`,
+    );
+  }
   if (landlock) {
     const confine = confinement({ dataDir: options.dataDir, secrets, programDir, python });
     options.claude.executable = confinedCli(options.dataDir, confine, options.claude.executable);
@@ -70,10 +88,7 @@ if (native && options.claude && process.platform === 'linux') {
       console.warn(
         'Started without --disable-sigusr1: Claude Code and the plugins can reach the service through its inspector.',
       );
-  } else
-    console.warn(
-      "Landlock is unavailable: Claude Code and the plugins can read the service's credentials.",
-    );
+  }
 }
 const server = createProxyServer(options);
 console.log(`Proxy ${native ? 'native' : 'simulation'} service: ${await server.listen(port)}`);
