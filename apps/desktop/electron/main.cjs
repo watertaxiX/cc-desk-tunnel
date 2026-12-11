@@ -383,23 +383,31 @@ handle('clipboard:write', (_event, text) => {
 });
 // The official sign-in page and this project's own page open in the user's browser; nothing else is handed to the
 // system.
+// Official Anthropic / project pages only: model markdown must not open arbitrary sites in the OS browser.
+function allowedExternalHttps(url) {
+  return (
+    url.protocol === 'https:' &&
+    /(^|\.)(claude\.com|claude\.ai|anthropic\.com)$|^github\.com$/.test(url.hostname)
+  );
+}
 handle('external:open', async (event, target) => {
   const url = new URL(String(target));
-  if (
-    url.protocol !== 'https:' ||
-    !/(^|\.)(claude\.com|claude\.ai|anthropic\.com)$|^github\.com$/.test(url.hostname)
-  )
-    throw new Error('Unexpected link');
+  if (!allowedExternalHttps(url)) throw new Error('Unexpected link');
   await shell.openExternal(url.toString());
 });
 // Links in replies, which the user clicked. A web address goes to the browser. A file is opened, shown in its
 // folder or given to a code editor at its line, as file-links.cjs allows; what is said back is for the user.
 handle('link:open', async (_event, target) => {
   const url = new URL(String(target));
-  if (!['http:', 'https:', 'mailto:'].includes(url.protocol)) throw new Error('Unexpected link');
-  // A web address opens in the built-in browser where the user has chosen that (browser.mjs).
-  if (url.protocol !== 'mailto:' && browserMaking && (await browserMaking).openLink(url.href))
+  if (url.protocol === 'mailto:') {
+    await shell.openExternal(url.href);
     return;
+  }
+  if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Unexpected link');
+  // Built-in browser may open the page when the user has chosen that (browser.mjs).
+  if (browserMaking && (await browserMaking).openLink(url.href)) return;
+  // Hardening: same allowlist as external:open when falling through to the OS browser.
+  if (!allowedExternalHttps(url)) throw new Error('Unexpected link');
   await shell.openExternal(url.href);
 });
 // The installed editors, the one chosen last from a link's menu first. Asking the system blocks (on Linux it runs
