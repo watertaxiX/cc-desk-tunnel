@@ -313,6 +313,8 @@ export type ServerOptions = {
   // How many native runs and terminals may be going at once, over all connections; by default what the
   // memory of this machine holds.
   maxRuns?: number;
+  // How many distinct online Patron devices one service may drive at once (0 = unlimited).
+  maxDevices?: number;
   // Following the published releases; absent, the service neither looks for nor installs newer versions.
   updates?: Omit<UpdateOptions, 'clientDir'>;
   // Where the custom Claude Code is installed (see claude-versions.ts); by default in the directory of the programs
@@ -3393,6 +3395,20 @@ export function createProxyServer(options: ServerOptions) {
     const device = place.id;
     let seat = seats.get(device);
     if (!seat) {
+      const maxDevices = options.maxDevices ?? 0;
+      if (maxDevices > 0 && seats.size >= maxDevices) {
+        send(peer, {
+          type: 'connection.error',
+          code: 'device_limit',
+          ...said(
+            phrase('service:device.limit', {
+              count: String(maxDevices),
+            }),
+          ),
+        });
+        peer.socket.close(4003, 'Device limit');
+        return undefined;
+      }
       seat = { device, place, peers: new Set() };
       seats.set(device, seat);
       events.device('DeviceOnline', place);
@@ -3669,7 +3685,7 @@ export function createProxyServer(options: ServerOptions) {
           for (const session of store.named(peer.device))
             broadcast({ type: 'session.updated', session });
           announceProjects();
-          enter(peer);
+          if (!enter(peer)) return;
           announce();
           track(adopt(peer), tunnelTasks);
           return;

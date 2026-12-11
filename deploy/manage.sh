@@ -451,6 +451,10 @@ case "$command" in
       write_var PROXY_DATA_DIR /data/state
       # Hardening C2: do not follow upstream GitHub releases unless the operator opts in.
       write_var PROXY_RELEASE_REPO none
+      # Hardening C1: one online Patron device per service token by default.
+      write_var PROXY_MAX_DEVICES 1
+      # Hardening H1: only loopback nginx may set X-Real-IP unless overridden.
+      write_var PROXY_TRUSTED_PROXIES '127.0.0.1,::1'
       write_var CLAUDE_CONTEXT_RETENTION_DAYS 3650
       write_var CLAUDE_SETTINGS_PATH /data/config/provider.json
     } > "$DATA_DIR/config/service.env"

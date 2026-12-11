@@ -49,6 +49,17 @@ test('release updates stay off unless PROXY_RELEASE_REPO is set explicitly', () 
     'acme/ccdt',
   );
 });
+test('native mode defaults to one online device; 0 means unlimited', () => {
+  assert.equal(environmentConfig(native, '/state').options.maxDevices, 1);
+  assert.equal(
+    environmentConfig({ ...native, PROXY_MAX_DEVICES: '0' }, '/state').options.maxDevices,
+    0,
+  );
+  assert.equal(
+    environmentConfig({ ...native, PROXY_MAX_DEVICES: '3' }, '/state').options.maxDevices,
+    3,
+  );
+});
 test('the frp settings of an older deployment are ignored, as is a missing public host', () => {
   const { options } = environmentConfig(
     { ...native, ...legacy, PROXY_PUBLIC_HOST: undefined },

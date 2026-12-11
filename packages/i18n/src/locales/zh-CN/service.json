@@ -26,7 +26,8 @@
     "notReady": "本机的执行通道尚未就绪，请稍候；客户端正在建立或重新建立连接。",
     "notReadyShort": "本机的执行通道尚未就绪。",
     "otherOffline": "设备“{{name}}”不在线。它连上服务后才能在这里操作它的会话；也可以把会话接到本机或分叉到本机。",
-    "otherNotReady": "设备“{{name}}”的执行通道尚未就绪，请稍候再试。"
+    "otherNotReady": "设备“{{name}}”的执行通道尚未就绪，请稍候再试。",
+    "limit": "此服务最多允许 {{count}} 台在线电脑。请先断开其他设备，或提高 PROXY_MAX_DEVICES。"
   },
   "capacity_other": "服务端同时最多进行 {{count}} 个运行或终端（按服务器内存估算，可用 PROXY_MAX_RUNS 调整）。请等其他任务结束后再试。",
   "memory": "服务器可用内存只剩 {{free}} MB，不够再开一个 Claude Code。请等其他任务结束后再试。",

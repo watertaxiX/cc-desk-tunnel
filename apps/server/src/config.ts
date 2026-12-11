@@ -82,5 +82,15 @@ export function environmentConfig(env: NodeJS.ProcessEnv, defaultDataDir: string
         setTimeout(() => process.exit(0), 20_000).unref();
       },
     };
+  // Hardening C1 (partial): cap how many distinct online devices one service token may drive (default 1).
+  // Set PROXY_MAX_DEVICES=0 for unlimited.
+  if (env.PROXY_MAX_DEVICES !== undefined) {
+    const maxDevices = Number(env.PROXY_MAX_DEVICES);
+    if (!Number.isInteger(maxDevices) || maxDevices < 0)
+      throw new Error('Invalid PROXY_MAX_DEVICES');
+    options.maxDevices = maxDevices;
+  } else if (native) {
+    options.maxDevices = 1;
+  }
   return { options, native, port: port(env.PROXY_PORT, 8787, 'PROXY_PORT') };
 }
