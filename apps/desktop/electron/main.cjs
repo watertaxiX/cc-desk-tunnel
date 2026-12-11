@@ -1732,6 +1732,13 @@ app.whenReady().then(async () => {
     return app.exit(0);
   words = await import(pathToFileURL(path.join(__dirname, 'proxy-bridge.mjs')).href);
   followLanguage(seen.prefs && JSON.parse(seen.prefs));
+  // Hardening H7: drop stale SSH key scratch dirs left after a hard kill.
+  void import(pathToFileURL(path.join(__dirname, 'sweep-ssh-temps.mjs')).href)
+    .then(({ sweepSshTemps }) => sweepSshTemps())
+    .then((removed) => {
+      if (removed.length) log(`Swept leftover SSH temp dirs: ${removed.join(', ')}`);
+    })
+    .catch((error) => log(`SSH temp sweep failed: ${error.message}`));
   log(`Client ${app.getVersion()} started.`);
   for (const problem of startProblems) log(`Profile upkeep failed: ${problem.message}`);
   // On macOS and Linux the ccdt this client carries becomes the user's ccdt (see linkCcdt); the Windows installer
