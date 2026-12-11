@@ -112,8 +112,10 @@ export function createBrowser({
   });
   const mcp = createBrowserMcp({ agent, device, version });
 
-  // Open to Claude unless the user has closed it.
-  const enabled = () => host.settings().agent !== false;
+  // Open to Claude unless the user has closed it. Pilot hardening: the built-in browser MCP
+  // (unsandboxed evaluate / CSP bypass) is offered only when CCDT_BROWSER_TOOLS=1.
+  const browserToolsAllowed = () => process.env.CCDT_BROWSER_TOOLS === '1';
+  const enabled = () => host.settings().agent !== false && browserToolsAllowed();
   const offerListeners = new Set();
   const fronts = new WeakMap();
   // The hub the execution channel is given: this browser in front of the configured servers.
