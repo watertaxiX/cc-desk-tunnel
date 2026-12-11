@@ -37,6 +37,18 @@ test('PROXY_TRUSTED_PROXIES configures who may set X-Real-IP', () => {
     [],
   );
 });
+test('release updates stay off unless PROXY_RELEASE_REPO is set explicitly', () => {
+  assert.equal(environmentConfig(native, '/state').options.updates, undefined);
+  assert.equal(
+    environmentConfig({ ...native, PROXY_RELEASE_REPO: 'none' }, '/state').options.updates,
+    undefined,
+  );
+  assert.equal(
+    environmentConfig({ ...native, PROXY_RELEASE_REPO: 'acme/ccdt' }, '/state').options.updates
+      ?.repository,
+    'acme/ccdt',
+  );
+});
 test('the frp settings of an older deployment are ignored, as is a missing public host', () => {
   const { options } = environmentConfig(
     { ...native, ...legacy, PROXY_PUBLIC_HOST: undefined },

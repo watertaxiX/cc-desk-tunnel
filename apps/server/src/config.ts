@@ -68,10 +68,11 @@ export function environmentConfig(env: NodeJS.ProcessEnv, defaultDataDir: string
         }
       : undefined,
   };
-  // Releases are followed only by a real service; the entry script of the image says where programs and runtime are.
-  if (native && env.PROXY_RELEASE_REPO !== 'none')
+  // Hardening C2: auto-update is off unless PROXY_RELEASE_REPO is set to an explicit owner/name.
+  // Unset or "none" means the service never pulls GitHub releases (forks must opt in to their own repo).
+  if (native && env.PROXY_RELEASE_REPO && env.PROXY_RELEASE_REPO !== 'none')
     options.updates = {
-      repository: env.PROXY_RELEASE_REPO ?? 'sun168567/cc-desk-tunnel',
+      repository: env.PROXY_RELEASE_REPO,
       token: env.PROXY_RELEASE_TOKEN || undefined,
       programDir:
         env.PROXY_PROGRAM_DIR && env.PROXY_RUNTIME_DIR ? env.PROXY_PROGRAM_DIR : undefined,

@@ -449,6 +449,8 @@ case "$command" in
       write_var PROXY_TLS_KEY /data/tls/control.key
       write_var PROXY_CERT_NAME "$CERT_NAME"
       write_var PROXY_DATA_DIR /data/state
+      # Hardening C2: do not follow upstream GitHub releases unless the operator opts in.
+      write_var PROXY_RELEASE_REPO none
       write_var CLAUDE_CONTEXT_RETENTION_DAYS 3650
       write_var CLAUDE_SETTINGS_PATH /data/config/provider.json
     } > "$DATA_DIR/config/service.env"
