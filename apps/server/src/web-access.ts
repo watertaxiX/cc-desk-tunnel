@@ -27,6 +27,7 @@ import { Throttle } from './throttle.ts';
 import { WebCertificates } from './web-certificate.ts';
 import { escapeMarkup, webAppIcon } from './web-app-icon.ts';
 import { totpSecret, totpStep } from './web-totp.ts';
+import { DEFAULT_TRUSTED_PROXIES, peerIsTrustedProxy } from './client-address.ts';
 
 const DAY = 86_400_000;
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -68,6 +69,8 @@ export type WebAccessOptions = {
   dataDir: string;
   tls?: { cert: string | Buffer; key: string | Buffer };
   reverseProxy?: boolean;
+  // TCP peers allowed to set X-Real-IP when reverseProxy is on (loopback by default).
+  trustedProxies?: string[];
   host?: string;
   now?: () => number;
 };
@@ -256,12 +259,14 @@ export class WebAccess {
     return true;
   }
 
-  // Whether the request came through the deployment's proxy or one the user named.
+  // Whether the request came through a proxy the deployment trusts. Reverse-proxy mode alone is not
+  // enough: the TCP peer must be on the allowlist (loopback by default) or a user-named proxy.
   proxied(request: IncomingMessage) {
     const remote = ip(request.socket.remoteAddress ?? '');
+    if (this.settings.proxyEnabled && this.settings.trustedProxies.includes(remote)) return true;
     return (
-      !!this.options.reverseProxy ||
-      (this.settings.proxyEnabled && this.settings.trustedProxies.includes(remote))
+      !!this.options.reverseProxy &&
+      peerIsTrustedProxy(remote, this.options.trustedProxies ?? DEFAULT_TRUSTED_PROXIES)
     );
   }
   // Only a proxy the user named may tell the client's address.

@@ -24,6 +24,18 @@ test('reverse proxy mode leaves TLS to the proxy and defaults to loopback', () =
   assert.equal(options.tls, undefined);
   assert.equal(port, 8787);
   assert.deepEqual(options.tunnel, {});
+  assert.deepEqual(options.trustedProxies, ['127.0.0.1', '::1']);
+});
+test('PROXY_TRUSTED_PROXIES configures who may set X-Real-IP', () => {
+  assert.deepEqual(
+    environmentConfig({ ...native, PROXY_TRUSTED_PROXIES: '192.0.2.10' }, '/state').options
+      .trustedProxies,
+    ['192.0.2.10'],
+  );
+  assert.deepEqual(
+    environmentConfig({ ...native, PROXY_TRUSTED_PROXIES: 'none' }, '/state').options.trustedProxies,
+    [],
+  );
 });
 test('the frp settings of an older deployment are ignored, as is a missing public host', () => {
   const { options } = environmentConfig(

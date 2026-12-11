@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { parseTrustedProxies } from './client-address.ts';
 import type { ServerOptions } from './server.ts';
 
 function port(value: string | undefined, fallback: number, name: string) {
@@ -45,6 +46,8 @@ export function environmentConfig(env: NodeJS.ProcessEnv, defaultDataDir: string
     dataDir: resolve(env.PROXY_DATA_DIR ?? defaultDataDir),
     host: env.PROXY_HOST ?? (native && !reverseProxy ? '0.0.0.0' : '127.0.0.1'),
     reverseProxy,
+    // Who may set X-Real-IP for desktop throttle and web addressing (see client-address.ts).
+    trustedProxies: parseTrustedProxies(env.PROXY_TRUSTED_PROXIES),
     tls:
       native && !reverseProxy
         ? {

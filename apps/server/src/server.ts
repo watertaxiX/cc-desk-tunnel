@@ -144,6 +144,7 @@ import type { UpdateOptions } from './updates.ts';
 import { UsageLog, createUsageReceiver, telemetryEnvironment } from './usage.ts';
 import { WebAccess } from './web-access.ts';
 import { browserActivity, browserCommands, isWebCommand } from './web-commands.ts';
+import { clientAddress } from './client-address.ts';
 
 type Peer = {
   socket: WebSocket;
@@ -304,6 +305,8 @@ export type ServerOptions = {
   tunnel?: TunnelOptions;
   tls?: { cert: Buffer; key: Buffer };
   reverseProxy?: boolean;
+  // TCP peers allowed to set X-Real-IP (loopback by default). See client-address.ts.
+  trustedProxies?: string[];
   host?: string;
   // Where an administrator puts the Windows installer offered to clients; defaults to <dataDir>/client.
   clientDir?: string;
@@ -461,6 +464,7 @@ export function createProxyServer(options: ServerOptions) {
   // The options a conversation's CLI starts with: the version chosen for conversations.
   const chatClaude = () => ({ ...options.claude!, executable: versions!.executable('chat') });
   const throttle = new Throttle();
+  const trustedProxies = options.trustedProxies ?? ['127.0.0.1', '::1'];
   const web = new WebAccess({
     database: store.database,
     token: options.token,
@@ -468,17 +472,16 @@ export function createProxyServer(options: ServerOptions) {
     dataDir: options.dataDir,
     tls: options.tls,
     reverseProxy: options.reverseProxy,
+    trustedProxies,
     host: options.host ?? '127.0.0.1',
   });
   // The service's own computer. Clients name it by its ID, in their language; the name is for the record.
   const serverDevice: Device = { id: web.serverDeviceId, name: 'server', platform: 'linux' };
   const originOf = (request: IncomingMessage) =>
     `${options.tls || options.reverseProxy ? 'https' : 'http'}://${request.headers.host}`;
-  // Behind the reverse proxy every socket comes from the proxy itself; it passes the client on in X-Real-IP.
+  // X-Real-IP is honored only when the TCP peer is a trusted proxy (see client-address.ts).
   const addressOf = (request: IncomingMessage) =>
-    (options.reverseProxy && [request.headers['x-real-ip']].flat()[0]) ||
-    request.socket.remoteAddress ||
-    'unknown';
+    clientAddress(request, trustedProxies, !!options.reverseProxy);
   function refuse(address: string, what = 'service token') {
     const count = throttle.fail(address);
     const wait = throttle.blocked(address);
